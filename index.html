@@ -185,7 +185,7 @@ const cv=$('#c'), ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
 const GRID=20, RW=1e-3, INK='#1e1e1e', SELC='#1f5eff';
 const cam={x:0,y:0,z:1};
-let els=[], sel=new Set(), tool='select', locked=false;
+let els=[], sel=new Set(), tool='select', locked=true;
 let showGrid=true, voltColors=true, showDots=true, showLabels=true;
 const rt=new Map();
 let hover=null, drag=null, editing=null, spaceDown=false, mouseW={x:0,y:0};
@@ -886,7 +886,9 @@ function setTool(t){
   renderProps();
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
-$('#lockb').onclick=()=>{locked=!locked;$('#lockb').classList.toggle('on',locked);$('#lockb svg').innerHTML=locked?IC.lock:IC.unlock};
+function updLock(){$('#lockb').classList.toggle('on',locked);$('#lockb svg').innerHTML=locked?IC.lock:IC.unlock;$('#lockb').title=locked?'Narzędzie zostaje po narysowaniu (Q): kliknij, aby po każdym kształcie wracać do zaznaczania':'Po narysowaniu wraca do zaznaczania (Q): kliknij, aby narzędzie zostawało'}
+$('#lockb').onclick=()=>{locked=!locked;updLock()};
+updLock();
 
 /* ---------- properties panel ---------- */
 const STROKES=['#1e1e1e','#e03131','#2f9e44','#1971c2','#f08c00'];
@@ -1004,7 +1006,7 @@ TA.addEventListener('blur',()=>endEdit());
 function endEdit(){
   if(!editing)return; const e=editing; editing=null; TA.hidden=true;
   e.text=TA.value.replace(/\s+$/,'');
-  if(!e.text){els=els.filter(x=>x!==e);sel.delete(e.id)}else{measure(e);sel=new Set([e.id])}
+  if(!e.text){els=els.filter(x=>x!==e);sel.delete(e.id)}else{measure(e);if(tool==='select'||!locked)sel=new Set([e.id])}
   commit(); if(!locked&&tool==='text')setTool('select'); else renderProps();
   flushRemote();
 }
@@ -1154,13 +1156,12 @@ function finishInner(ev){
         if(e.k==='wire'){els=els.filter(x=>x!==e);sim.dirty=true;return}
         if(e.k==='gnd')e.y2=e.y1+GRID*2; else e.x2=e.x1+GRID*(e.k==='npn'||e.k==='pnp'?3:4);
       }
-      sel=new Set([e.id]);commit();renderProps();return;
+      commit();return;
     }
     if(e.t==='line'||e.t==='arrow'){const p=e.pts[1];if(Math.hypot(p[0],p[1])<3/cam.z){els=els.filter(x=>x!==e);return}}
     else if(e.t!=='free'){if(Math.abs(e.w)<3/cam.z&&Math.abs(e.h)<3/cam.z){els=els.filter(x=>x!==e);return}Object.assign(e,norm(e))}
-    sel=new Set([e.id]);
-    if(!locked)setTool('select');
-    sel=new Set([e.id]);commit();renderProps();
+    if(!locked){setTool('select');sel=new Set([e.id])}
+    commit();renderProps();
   }
 }
 cv.addEventListener('pointerup',finish);
