@@ -72,6 +72,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 #info b{font-size:14px}
 #scopes{position:fixed;inset:0;pointer-events:none;z-index:6}
 #menu{z-index:9}
+#menu .thm{gap:4px;padding:2px 6px 6px}
+#menu .thm button{flex:1;width:auto;justify-content:center;gap:4px;padding:6px 4px;border:1px solid var(--line);font-size:13px}
+#menu .thm button.on{background:var(--accs);color:var(--acc);border-color:var(--acc)}
+#thmb{font-size:17px}
 .scope{position:fixed;padding:6px;pointer-events:auto;background:#0f1419;box-shadow:0 4px 18px rgba(0,0,0,.3);color:#cfd8e3;display:flex;flex-direction:column;overflow:hidden}
 .scope .sh{display:flex;gap:8px;align-items:center;font-size:13px;padding:0 2px 4px;cursor:move;touch-action:none;height:28px;flex:none;-webkit-user-select:none;user-select:none}
 .scope .sh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0}
@@ -144,6 +148,8 @@ body.menuopen #props,body.menuopen #info{display:none!important}
   <h5>Przykładowe obwody</h5>
   <div id="exlist"></div>
   <hr>
+  <h5>Motyw</h5>
+  <div class="row thm" role="group" aria-label="Motyw"><button data-thm="light">☀ Jasny</button><button data-thm="dark">☾ Ciemny</button><button data-thm="auto">Systemowy</button></div>
   <h5>Widok i symulacja</h5>
   <label class="mi"><input type="checkbox" id="oGrid" checked> Siatka<span class="k">G</span></label>
   <label class="mi"><input type="checkbox" id="oVolt" checked> Kolory napięć</label>
@@ -201,7 +207,7 @@ const cam={x:0,y:0,z:1};
 let els=[], sel=new Set(), tool='select', locked=true;
 let showGrid=true, voltColors=true, showDots=true, showLabels=true;
 const rt=new Map();
-let hover=null, drag=null, editing=null, spaceDown=false, mouseW={x:0,y:0};
+let hover=null, drag=null, editing=null, spaceDown=false, mouseW={x:0,y:0,un:1};
 const style={stroke:'#1e1e1e',fill:'transparent',fillStyle:'hachure',sw:2,dash:'solid',rough:1,opacity:100,font:'hand',fs:20};
 let idc=0;
 const uid=()=>Date.now().toString(36)+(idc++).toString(36)+Math.random().toString(36).slice(2,6);
@@ -393,8 +399,8 @@ function drawEl(c,e){
       for(let i=1;i<P.length-1;i++){const m=[(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2];c.quadraticCurveTo(P[i][0],P[i][1],m[0],m[1])}
       c.lineTo(P[P.length-1][0],P[P.length-1][1]);c.stroke()}
   }else if(e.t==='img'){
-    const {x,y,w,h}=norm(e), im=imgFor(e);
-    if(im&&im.complete&&im.naturalWidth){c.save();if(e.w<0||e.h<0){c.translate(x+(e.w<0?w:0),y+(e.h<0?h:0));c.scale(e.w<0?-1:1,e.h<0?-1:1);c.drawImage(im,0,0,w,h)}else c.drawImage(im,x,y,w,h);c.restore()}
+    const {x,y,w,h}=norm(e); let im=imgFor(e);
+    if(im&&im.complete&&im.naturalWidth){if(c===ctx&&document.body.classList.contains('dark'))im=darkImg(im);c.save();if(e.w<0||e.h<0){c.translate(x+(e.w<0?w:0),y+(e.h<0?h:0));c.scale(e.w<0?-1:1,e.h<0?-1:1);c.drawImage(im,0,0,w,h)}else c.drawImage(im,x,y,w,h);c.restore()}
     else{c.fillStyle='rgba(128,128,128,.12)';c.fillRect(x,y,w,h);c.strokeStyle='#adb5bd';c.lineWidth=1;c.strokeRect(x,y,w,h)}
   }else if(e.t==='text'){
     c.fillStyle=e.stroke; c.font=`${e.fs}px ${FONTS[e.font]}`; c.textBaseline='top';
@@ -412,6 +418,26 @@ function imgFor(e){
   if(!im){im=new Image();im.src=src;IMGC.set(src,im);if(IMGC.size>60)IMGC.delete(IMGC.keys().next().value)}
   return im;
 }
+/* In dark mode the whole board canvas is shown through the CSS filter invert(93%) hue-rotate(180deg).
+   A picture is drawn pre-compensated (the exact inverse of that filter), so on screen it keeps its real colours. */
+const DIMG=new WeakMap();
+const HUE180=(()=>{const c=-1,s=0;return[[.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928],[.213-c*.213+s*.143,.715+c*.285+s*.140,.072-c*.072-s*.283],[.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072]]})();
+const HINV=(m=>{const[a,b,c]=m[0],[d,e,f]=m[1],[g,h,i]=m[2],A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;
+  return[[A/det,-(b*i-c*h)/det,(b*f-c*e)/det],[B/det,(a*i-c*g)/det,-(a*f-c*d)/det],[C/det,-(a*h-b*g)/det,(a*e-b*d)/det]]})(HUE180);
+function darkImg(im){
+  let d=DIMG.get(im); if(d)return d;
+  const W=im.naturalWidth,H=im.naturalHeight,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;
+  const g=cv2.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+  try{
+    const D=g.getImageData(0,0,W,H),p=D.data,M=HINV,P=.93,k=1/(1-2*P);
+    for(let j=0;j<p.length;j+=4){
+      const r=p[j]/255,gg=p[j+1]/255,b=p[j+2]/255;
+      for(let ch=0;ch<3;ch++){const u=M[ch][0]*r+M[ch][1]*gg+M[ch][2]*b;p[j+ch]=Math.round(clamp((u-P)*k,0,1)*255)}
+    }
+    g.putImageData(D,0,0);
+  }catch(_){return im}
+  DIMG.set(im,cv2); return cv2;
+}
 /* read an image file, shrink it so the board stays light, and place it at a point */
 function addImageFile(file,at){
   if(!file||!/^image\/(png|jpeg|gif|webp|bmp|svg\+xml)$/.test(file.type))return;
@@ -421,7 +447,7 @@ function addImageFile(file,at){
     const cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const g=cv2.getContext('2d');g.drawImage(im,0,0,W,H);
     let src=cv2.toDataURL('image/png'); if(src.length>900000){const j=cv2.toDataURL('image/jpeg',.85);if(j.length<src.length)src=j}
     if(src.length>4e6){toast('Obraz jest za duży');return}
-    const vw=Math.min(innerWidth*0.5,W)/cam.z, s2=vw/W, w=W*s2, h=H*s2, p=at||toW(innerWidth/2,innerHeight/2);
+    const vw=Math.min(Math.max(innerWidth,600)*0.5,W)/cam.z, s2=vw/W, w=W*s2, h=H*s2, p=at||toW(innerWidth/2,innerHeight/2);
     const e={id:uid(),t:'img',x:p.x-w/2,y:p.y-h/2,w,h,src,stroke:'#1e1e1e',fill:'transparent',fillStyle:'hachure',sw:2,dash:'solid',rough:0,opacity:100,seed:newSeed()};
     els.push(e);setTool('select');sel=new Set([e.id]);commit();renderProps();
   };im.onerror=()=>toast('Nie udało się odczytać obrazu');im.src=fr.result};
@@ -1099,7 +1125,7 @@ const CIC={
 const DT=[['select','Zaznaczanie','V lub 1'],['hand','Przesuwanie widoku','H'],null,['rect','Prostokąt','R lub 2'],['diamond','Romb','D lub 3'],['ellipse','Elipsa','O lub 4'],['arrow','Strzałka','A lub 5'],['line','Linia','L lub 6'],['free','Rysowanie odręczne','P lub 7'],['text','Tekst','T lub 8'],['eraser','Gumka','E lub 0']];
 $('#tools').innerHTML=`<button id="lockb" title="Zablokuj narzędzie po narysowaniu (Q)" aria-label="Blokada narzędzia"><svg viewBox="0 0 20 20">${IC.unlock}</svg></button><span class="sep"></span>`+
   DT.map(t=>t?`<button data-tool="${t[0]}" title="${t[1]} — ${t[2]}" aria-label="${t[1]}"><svg viewBox="0 0 20 20">${IC[t[0]]}</svg></button>`:'<span class="sep"></span>').join('')+
-  `<button id="imgb" title="Wstaw obraz — 9 (albo wklej Ctrl+V / przeciągnij plik)" aria-label="Wstaw obraz"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8.5" r="1.4"/><path d="M3.5 14.5l4.5-4 3 2.5 2.5-2 3 3"/></svg></button>`;
+  `<button id="imgb" title="Wstaw obraz — 9 (albo wklej Ctrl+V / przeciągnij plik)" aria-label="Wstaw obraz"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8.5" r="1.4"/><path d="M3.5 14.5l4.5-4 3 2.5 2.5-2 3 3"/></svg></button><span class="sep"></span><button id="thmb" aria-label="Przełącz tryb jasny / ciemny">☾</button>`;
 $('#ctools').insertAdjacentHTML('beforeend',Object.keys(K).map(k=>`<button data-tool="c:${k}" title="${K[k].n} — Shift+${K[k].key}" aria-label="${K[k].n}"><svg viewBox="0 0 30 22">${CIC[k]}</svg></button>`).join(''));
 const DRAWT=['rect','diamond','ellipse','arrow','line','free','text'];
 function setTool(t){
@@ -1114,6 +1140,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-tool]');
 const imgIn=document.createElement('input');imgIn.type='file';imgIn.accept='image/*';imgIn.multiple=true;imgIn.hidden=true;document.body.append(imgIn);
 imgIn.onchange=()=>{[...imgIn.files].forEach((f,i)=>{const p=toW(innerWidth/2,innerHeight/2);addImageFile(f,{x:p.x+i*24/cam.z,y:p.y+i*24/cam.z})});imgIn.value=''};
 $('#imgb').onclick=()=>imgIn.click();
+$('#thmb').onclick=()=>setTheme(document.body.classList.contains('dark')?'light':'dark');
 cv.addEventListener('dragover',ev=>{if([...ev.dataTransfer.items].some(i=>i.kind==='file')){ev.preventDefault();ev.dataTransfer.dropEffect='copy'}});
 cv.addEventListener('drop',ev=>{const fs=[...ev.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(!fs.length)return;ev.preventDefault();ev.stopPropagation();const p=toW(ev.clientX,ev.clientY);fs.forEach((f,i)=>addImageFile(f,{x:p.x+i*24/cam.z,y:p.y+i*24/cam.z}))});
 function updLock(){$('#lockb').classList.toggle('on',locked);$('#lockb svg').innerHTML=locked?IC.lock:IC.unlock;$('#lockb').title=locked?'Narzędzie zostaje po narysowaniu (Q): kliknij, aby po każdym kształcie wracać do zaznaczania':'Po narysowaniu wraca do zaznaczania (Q): kliknij, aby narzędzie zostawało'}
@@ -1506,7 +1533,7 @@ function pasteEls(list){
 document.addEventListener('paste',ev=>{
   if(ev.target.closest&&ev.target.closest('input,textarea'))return;
   const fl=ev.clipboardData?[...ev.clipboardData.items].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean):[];
-  if(fl.length){ev.preventDefault();const p=cv.matches(':hover')?mouseW:toW(innerWidth/2,innerHeight/2);fl.forEach((f,i)=>addImageFile(f,{x:p.x+i*20/cam.z,y:p.y+i*20/cam.z}));return}
+  if(fl.length){ev.preventDefault();const p=cv.matches(':hover')&&!mouseW.un?mouseW:toW(innerWidth/2,innerHeight/2);fl.forEach((f,i)=>addImageFile(f,{x:p.x+i*20/cam.z,y:p.y+i*20/cam.z}));return}
   const t=(ev.clipboardData&&ev.clipboardData.getData('text'))||'';
   try{const o=JSON.parse(t);if(o&&Array.isArray(o.els)){ev.preventDefault();pasteEls(o.els);return}}catch(_){}
   if(clip&&(!clipSys||!t)){ev.preventDefault();pasteEls(JSON.parse(clip).els);return}
@@ -1915,7 +1942,19 @@ $('#more').onclick=()=>$('#simp').classList.toggle('open');
 
 /* ---------- theme ---------- */
 const mq=matchMedia('(prefers-color-scheme: dark)');
-function theme(){const t=document.documentElement.dataset.theme;document.body.classList.toggle('dark',t?t==='dark':mq.matches)}
+/* theme: the user's own choice (light / dark) wins; "auto" follows the host page or the system */
+let thmPref='auto';try{thmPref=localStorage.getItem('szkicownik-motyw')||'auto'}catch(_){}
+function theme(){
+  const t=thmPref!=='auto'?thmPref:document.documentElement.dataset.theme;
+  const dk=t?t==='dark':mq.matches;
+  document.body.classList.toggle('dark',dk);
+  document.documentElement.style.colorScheme=thmPref==='auto'?'':thmPref;
+  document.querySelectorAll('[data-thm]').forEach(b=>b.classList.toggle('on',b.dataset.thm===thmPref));
+  const tb=$('#thmb'); if(tb){tb.innerHTML=dk?'☀':'☾';tb.title=dk?'Włącz tryb jasny (Shift+Alt+D)':'Włącz tryb ciemny (Shift+Alt+D)'}
+}
+function setTheme(p){thmPref=p;try{localStorage.setItem('szkicownik-motyw',p)}catch(_){}theme()}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-thm]');if(b)setTheme(b.dataset.thm)});
+window.addEventListener('keydown',ev=>{if(ev.shiftKey&&ev.altKey&&ev.code==='KeyD'){ev.preventDefault();setTheme(document.body.classList.contains('dark')?'light':'dark')}});
 mq.addEventListener('change',theme);
 new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
