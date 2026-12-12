@@ -200,22 +200,35 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- component catalogue ---------- */
 const WAVES=['Sinus','Prostokąt','Trójkąt','Piła'];
-const LEDC=[['Czerwona','#ff2a2a',1.8],['Zielona','#22d34a',2.1],['Niebieska','#2a7bff',3.0],['Żółta','#ffd000',2.0],['Biała','#fff7d6',3.0]];
+/* LED: name, colour, forward voltage at 20 mA, series resistance */
+const LEDC=[['Czerwona','#ff2a2a',2.0,8],['Zielona','#22d34a',2.2,10],['Niebieska','#2a7bff',3.1,12],['Żółta','#ffd000',2.05,8],['Biała','#fff7d6',3.1,12]];
+/* real diode parts (SPICE-like data): saturation current, emission coeff., series R, breakdown V and current, max power */
+const DIODES=[
+ {n:'1N4148 (sygnałowa)',s:'1N4148',Is:2.52e-9,N:1.752,Rs:0.568,BV:100,IBV:1e-4,Pmax:0.5},
+ {n:'1N4007 (prostownicza)',s:'1N4007',Is:7.03e-9,N:1.808,Rs:0.034,BV:1000,IBV:1e-5,Pmax:3},
+ {n:'1N5819 (Schottky)',s:'1N5819',Is:1e-5,N:1.05,Rs:0.05,BV:40,IBV:1e-3,Pmax:1.5},
+ {n:'Zener 5,1 V (BZX55C5V1)',s:'Zener 5,1 V',Is:1e-14,N:1,Rs:0.5,BV:5.1,IBV:5e-3,Pmax:0.5},
+ {n:'Zener 12 V (BZX55C12)',s:'Zener 12 V',Is:1e-14,N:1,Rs:0.5,BV:12,IBV:5e-3,Pmax:0.5}];
+/* bulbs: name, rated voltage, rated power */
+const LAMPS=[['Samochodowa 12 V / 5 W',12,5],['Samochodowa 12 V / 21 W',12,21],['Latarka 3,7 V / 0,3 A',3.7,1.11],['Rowerowa 6 V / 2,4 W',6,2.4],['Domowa 230 V / 60 W',230,60],['Własna',0,0]];
+/* multimeter ranges: limit, display unit, decimals, unit scale */
+const VR=[[0.2,'mV',1,1e-3],[2,'V',3,1],[20,'V',2,1],[200,'V',1,1],[1000,'V',0,1]];
+const AR=[[2e-4,'µA',1,1e-6],[2e-3,'mA',3,1e-3],[0.02,'mA',2,1e-3],[0.2,'mA',1,1e-3],[10,'A',2,1]];
 const K={
  wire:{n:'Przewód',key:'W',p:[]},
  res:{n:'Rezystor',key:'R',p:[{k:'R',l:'Rezystancja',u:'Ω',d:1000}]},
  cap:{n:'Kondensator',key:'C',p:[{k:'C',l:'Pojemność',u:'F',d:1e-5}]},
  ind:{n:'Cewka',key:'L',p:[{k:'L',l:'Indukcyjność',u:'H',d:0.1}]},
- dc:{n:'Źródło napięcia DC',key:'V',p:[{k:'V',l:'Napięcie',u:'V',d:5}]},
- ac:{n:'Generator AC',key:'A',p:[{k:'A',l:'Amplituda',u:'V',d:5},{k:'f',l:'Częstotliwość',u:'Hz',d:50},{k:'off',l:'Składowa stała',u:'V',d:0},{k:'wave',l:'Przebieg',opt:WAVES,d:0}]},
+ dc:{n:'Bateria / źródło DC',key:'V',p:[{k:'V',l:'Siła elektromotoryczna',u:'V',d:5},{k:'r',l:'Rezystancja wewnętrzna',u:'Ω',d:0}]},
+ ac:{n:'Generator AC',key:'A',p:[{k:'A',l:'Amplituda',u:'V',d:5},{k:'f',l:'Częstotliwość',u:'Hz',d:50},{k:'off',l:'Składowa stała',u:'V',d:0},{k:'wave',l:'Przebieg',opt:WAVES,d:0},{k:'r',l:'Rezystancja wyjściowa',u:'Ω',d:0}]},
  isrc:{n:'Źródło prądowe',key:'I',p:[{k:'I',l:'Prąd',u:'A',d:0.01}]},
  gnd:{n:'Masa',key:'G',p:[]},
  sw:{n:'Przełącznik',key:'S',p:[]},
- diode:{n:'Dioda',key:'D',p:[]},
+ diode:{n:'Dioda',key:'D',p:[{k:'type',l:'Typ',opt:DIODES.map(d=>d.n),d:0}]},
  led:{n:'Dioda LED',key:'E',p:[{k:'col',l:'Kolor',opt:LEDC.map(c=>c[0]),d:0}]},
- lamp:{n:'Żarówka',key:'B',p:[{k:'R',l:'Rezystancja',u:'Ω',d:100},{k:'P',l:'Moc znamionowa',u:'W',d:0.25}]},
- vm:{n:'Woltomierz',key:'M',p:[]},
- am:{n:'Amperomierz',key:'N',p:[]},
+ lamp:{n:'Żarówka',key:'B',p:[{k:'model',l:'Model',opt:LAMPS.map(l=>l[0]),d:0},{k:'Vn',l:'Napięcie znamionowe',u:'V',d:12},{k:'Pn',l:'Moc znamionowa',u:'W',d:5}]},
+ vm:{n:'Woltomierz (multimetr)',key:'M',p:[{k:'R',l:'Rezystancja wewnętrzna',u:'Ω',d:10e6},{k:'mode',l:'Tryb',opt:['DC','AC (RMS)'],d:0},{k:'rng',l:'Zakres',opt:['Auto',...VR.map(r=>(r[0]*(r[1]==='mV'?1000:1))+' '+r[1])],d:0}]},
+ am:{n:'Amperomierz (multimetr)',key:'N',p:[{k:'R',l:'Rezystancja wewnętrzna',u:'Ω',d:0.1},{k:'fuse',l:'Bezpiecznik',u:'A',d:10},{k:'mode',l:'Tryb',opt:['DC','AC (RMS)'],d:0},{k:'rng',l:'Zakres',opt:['Auto','200 µA','2 mA','20 mA','200 mA','10 A'],d:0}]},
  npn:{n:'Tranzystor NPN',key:'T',p:[{k:'beta',l:'Wzmocnienie β',u:'',d:100}]},
  pnp:{n:'Tranzystor PNP',key:'P',p:[{k:'beta',l:'Wzmocnienie β',u:'',d:100}]},
  opamp:{n:'Wzmacniacz operacyjny',key:'O',p:[{k:'vp',l:'Zasilanie dodatnie',u:'V',d:15},{k:'vn',l:'Zasilanie ujemne',u:'V',d:-15}]},
@@ -265,6 +278,7 @@ function san(e){
     const v=e.v&&typeof e.v==='object'?e.v:{}; o.v={};
     for(const q of K[e.k].p){const x=+v[q.k];o.v[q.k]=isFinite(x)?x:q.d}
     if(e.k==='sw')o.v.on=!!v.on; if(TRI[e.k])o.v.flip=!!v.flip;
+    if(e.k==='lamp'&&v.Vn==null&&+v.R>0&&+v.P>0){o.v.Vn=Math.sqrt(v.R*v.P);o.v.Pn=+v.P;o.v.model=LAMPS.length-1}
     return o;
   }
   Object.assign(o,{x:n(e.x),y:n(e.y),w:n(e.w),h:n(e.h),
@@ -380,13 +394,32 @@ function vcol(v){
 }
 const Z0={va:0,vb:0,i:0,cc:0};
 function ledColor(e){return LEDC[e.v.col|0]||LEDC[0]}
+/* glow colour of a tungsten filament at temperature T (K) */
+function filCol(T){
+  const P=[[800,[120,10,0]],[1300,[200,40,0]],[1900,[255,110,20]],[2500,[255,190,100]],[2900,[255,225,160]],[3400,[255,245,225]]];
+  if(T<=P[0][0])return'rgb(120,10,0)';
+  for(let i=1;i<P.length;i++)if(T<=P[i][0]){const[a,ca]=P[i-1],[b,cb]=P[i],t=(T-a)/(b-a);return`rgb(${ca.map((v,j)=>Math.round(v+(cb[j]-v)*t)).join(',')})`}
+  return'rgb(255,245,225)';
+}
+/* multimeter display text, like a 3½-digit meter */
+function meterText(c,s){
+  if(c.k==='am'&&s.blown)return'FUSE';
+  const ac=+c.v.mode===1, m1=s.m1||0, val=ac?Math.sqrt(Math.max(0,(s.m2||0)-m1*m1)):m1;
+  const R=c.k==='vm'?VR:AR, ri=c.v.rng|0;
+  const r=ri?R[ri-1]:(R.find(q=>Math.abs(val)<q[0]*0.9995)||R[R.length-1]);
+  if(Math.abs(val)>=r[0])return'OL';
+  let x=val/r[3]; if(Math.abs(x)<0.5*Math.pow(10,-r[2]))x=0;
+  return x.toFixed(r[2])+' '+r[1];
+}
 function compLabel(e,s){
   const p=e.v;
   switch(e.k){
     case 'res':return si(p.R,'Ω'); case 'cap':return si(p.C,'F'); case 'ind':return si(p.L,'H');
-    case 'dc':return si(p.V,'V'); case 'ac':return si(p.A,'V')+' '+si(p.f,'Hz');
-    case 'isrc':return si(p.I,'A'); case 'lamp':return si(p.R,'Ω');
-    case 'vm':return si(s.va-s.vb,'V'); case 'am':return si(s.i,'A');
+    case 'dc':return si(p.V,'V')+(p.r>0?' · r '+si(p.r,'Ω'):''); case 'ac':return si(p.A,'V')+' '+si(p.f,'Hz');
+    case 'isrc':return si(p.I,'A');
+    case 'lamp':return (s.burnt?'przepalona · ':'')+si(p.Vn,'V')+' / '+si(p.Pn,'W');
+    case 'diode':return (s.burnt?'uszkodzona · ':'')+(DIODES[p.type|0]||DIODES[0]).s;
+    case 'led':return s.burnt?'uszkodzona':'';
     case 'npn':case 'pnp':return 'β = '+(+p.beta.toPrecision(3));
   }
   return '';
@@ -468,22 +501,44 @@ function drawComp(c,e){
         if(e.v.on)c.lineTo(m+bl,0);else c.lineTo(m+bl-3,-13);c.stroke();
         c.fillStyle=INK;for(const x of[m-bl,m+bl]){c.beginPath();c.arc(x,0,3,0,Math.PI*2);c.fill()}break}
       case 'diode':case 'led':{
-        if(k==='led'&&s.i>1e-5){const a=clamp(s.i/0.015,0,1),col=ledColor(e)[1];const g=c.createRadialGradient(m,0,2,m,0,34);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,255,255,0)');c.globalAlpha=a;c.fillStyle=g;c.beginPath();c.arc(m,0,34,0,Math.PI*2);c.fill();c.globalAlpha=1}
-        c.fillStyle=k==='led'?ledColor(e)[1]:'#9a9a9a';c.beginPath();c.moveTo(m-bl,-8);c.lineTo(m+bl,0);c.lineTo(m-bl,8);c.closePath();c.fill();c.stroke();
-        c.beginPath();c.moveTo(m+bl,-8);c.lineTo(m+bl,8);c.stroke();
+        if(k==='led'&&!s.burnt&&s.i>1e-5){const a=clamp(s.i/0.02,0,1),col=ledColor(e)[1];const g=c.createRadialGradient(m,0,2,m,0,34);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,255,255,0)');c.globalAlpha=a;c.fillStyle=g;c.beginPath();c.arc(m,0,34,0,Math.PI*2);c.fill();c.globalAlpha=1}
+        c.fillStyle=s.burnt?'#3a3a3a':k==='led'?ledColor(e)[1]:'#9a9a9a';c.beginPath();c.moveTo(m-bl,-8);c.lineTo(m+bl,0);c.lineTo(m-bl,8);c.closePath();c.fill();c.stroke();
+        c.beginPath();c.moveTo(m+bl,-8);c.lineTo(m+bl,8);
+        if(k==='diode'&&(+e.v.type===3||+e.v.type===4)){c.moveTo(m+bl,-8);c.lineTo(m+bl-4,-11);c.moveTo(m+bl,8);c.lineTo(m+bl+4,11)}
+        c.stroke();
         if(k==='led'){c.lineWidth=1.5;c.strokeStyle=INK;c.beginPath();
           for(const o of[-4,4]){const x=m+o,y=-12;c.moveTo(x,y);c.lineTo(x+6,y-7);c.moveTo(x+6,y-7);c.lineTo(x+1.5,y-6);c.moveTo(x+6,y-7);c.lineTo(x+5,y-2.5)}c.stroke()}
+        if(s.burnt){c.strokeStyle='#e03131';c.lineWidth=2;c.beginPath();c.moveTo(m-10,-10);c.lineTo(m+10,10);c.moveTo(m-10,10);c.lineTo(m+10,-10);c.stroke()}
         break}
-      case 'lamp':{const P=Math.abs(s.i*(s.va-s.vb)),a=clamp(P/(e.v.P||1),0,1);
+      case 'lamp':{
+        const T=s.T||300, lum=s.burnt?0:clamp(Math.pow(Math.max(0,(T-800)/2000),2.4),0,1.6), col=filCol(T);
         c.fillStyle='#fff';c.beginPath();c.arc(m,0,bl,0,Math.PI*2);c.fill();
-        if(a>.01){c.globalAlpha=a;const g=c.createRadialGradient(m,0,2,m,0,bl*2.4);g.addColorStop(0,'#fff27a');g.addColorStop(1,'rgba(255,230,0,0)');c.fillStyle=g;c.beginPath();c.arc(m,0,bl*2.4,0,Math.PI*2);c.fill();c.globalAlpha=1}
-        c.beginPath();c.arc(m,0,bl,0,Math.PI*2);c.stroke();const q=bl*.7;c.beginPath();c.moveTo(m-q,-q);c.lineTo(m+q,q);c.moveTo(m-q,q);c.lineTo(m+q,-q);c.stroke();break}
-      case 'vm':case 'am':{c.fillStyle='#fff';c.beginPath();c.arc(m,0,bl,0,Math.PI*2);c.fill();c.stroke();upright(k==='vm'?'V':'A',m,0,'700 14px system-ui');upright('+',m-bl-8,-12,'600 13px system-ui');break}
+        if(lum>.005){c.globalAlpha=Math.min(1,lum);const R=bl*(1.6+Math.min(lum,1.6));const g=c.createRadialGradient(m,0,2,m,0,R);g.addColorStop(0,col);g.addColorStop(1,'rgba(255,230,120,0)');c.fillStyle=g;c.beginPath();c.arc(m,0,R,0,Math.PI*2);c.fill();c.globalAlpha=1}
+        c.beginPath();c.arc(m,0,bl,0,Math.PI*2);c.stroke();
+        c.lineWidth=1.8;c.strokeStyle=T>900&&!s.burnt?col:INK;c.beginPath();
+        c.moveTo(m-bl,0);c.lineTo(m-6,0);
+        if(s.burnt){c.lineTo(m-3,-4);c.moveTo(m+3,-3);c.lineTo(m+6,0)}
+        else for(let i=0;i<=6;i++)c.lineTo(m-6+i*2,i%2?-4:0);
+        c.lineTo(m+bl,0);c.stroke();break}
+      case 'vm':case 'am':break;
     }
   }
   if(showDots&&Math.abs(s.i)>1e-6&&k!=='gnd'){
     c.fillStyle='#ffab00'; const o=((s.cc%16)+16)%16;
     for(let p=o;p<len;p+=16){c.beginPath();c.arc(p,0,2.7,0,Math.PI*2);c.fill()}
+  }
+  if(k==='vm'||k==='am'){
+    c.save();c.translate(m,0);c.rotate(-ang);
+    const w=72,h=44;
+    c.fillStyle='#ffd43b';c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();c.roundRect(-w/2,-h/2,w,h,7);c.fill();c.stroke();
+    c.fillStyle='#c5d4ae';c.beginPath();c.roundRect(-w/2+5,-h/2+5,w-10,22,3);c.fill();c.strokeStyle='#5a6a4a';c.lineWidth=1;c.stroke();
+    c.fillStyle='#16210f';c.font='700 15px ui-monospace,Consolas,monospace';c.textAlign='right';c.textBaseline='middle';
+    c.fillText(s.disp||'0.000',w/2-9,-h/2+16.5);
+    c.fillStyle=INK;c.font='600 11px system-ui';c.textAlign='center';
+    c.fillText((k==='vm'?'V':'A')+(+e.v.mode===1?' AC':' DC'),0,h/2-8);
+    c.restore();
+    const ext=Math.abs(Math.cos(ang))*w/2+Math.abs(Math.sin(ang))*h/2;
+    if(m-ext-7>3)upright('+',m-ext-7,-11,'600 13px system-ui');
   }
   c.restore();
   if(showLabels){
@@ -561,8 +616,17 @@ function moveEl(e,o,dx,dy){if(e.t==='comp'){e.x1=o.x1+dx;e.y1=o.y1+dy;e.x2=o.x2+
 /* ---------- simulation ---------- */
 const sim={running:true,t:0,dt:5e-6,dirty:true,err:null,short:false};
 let topo=null;
-function dp(c){if(c.k==='diode')return[1e-14,0.025852];const nVt=0.025852*2;return[0.01/Math.exp(ledColor(c)[2]/nVt),nVt]}
-const VT=0.025852, BIS=1e-14, OPG=1e5;
+const VT=0.025852, BIS=1e-14, OPG=1e5, TN=2800, T0=300;
+/* diode model of a part: junction (Is, n·Vt), series resistance, reverse breakdown, max power */
+function dp(c){
+  if(c.k==='led'){const L=ledColor(c),nVt=VT*2,Rs=L[3],Vj=L[2]-0.02*Rs;return{Is:0.02/Math.exp(Vj/nVt),nVt,Rs,BV:15,IBV:1e-5,Pmax:0.12}}
+  const d=DIODES[c.v.type|0]||DIODES[0];return{Is:d.Is,nVt:d.N*VT,Rs:d.Rs,BV:d.BV,IBV:d.IBV,Pmax:d.Pmax};
+}
+/* junction current and conductance at voltage v, forward and in breakdown */
+function djun(M,v){const ex=Math.exp(Math.min(v/M.nVt,80)),er=Math.exp(Math.min(-(v+M.BV)/0.05,80));return[M.Is*(ex-1)-M.IBV*er,M.Is/M.nVt*ex+M.IBV/0.05*er+1e-12]}
+function dlim(vn,vo,M){vn=pnjlim(vn,vo,M.nVt,M.Is);const rn=pnjlim(-(vn+M.BV),-(vo+M.BV),0.05,M.IBV);return-(rn+M.BV)}
+/* tungsten filament: resistance grows with temperature (cold ≈ 1/14 of hot) */
+function lampR(c,s){const p=c.v,Rh=Math.max(p.Vn,0.1)**2/Math.max(p.Pn,1e-3);return Rh/Math.pow(TN/T0,1.2)*Math.pow((s.T||T0)/T0,1.2)}
 /* Ebers-Moll transistor: currents into collector and base (sign by polarity) and their derivatives */
 function bjtI(c,s){
   const pol=c.k==='npn'?1:-1, bf=Math.max(+c.v.beta||100,1), br=1;
@@ -587,11 +651,12 @@ function buildTopo(){
   const node=(x,y)=>{const k=key(x,y);if(!nm.has(k)){if(!hasRef){nm.set(k,0);hasRef=true}else nm.set(k,n++)}return nm.get(k)};
   const items=[]; vRange=0;
   for(const c of comps){
-    if(!rt.has(c.id))rt.set(c.id,{va:0,vb:0,i:0,cc:0,vprev:0,iprev:0,vd:0,vbe:0,vbc:0,sat:0,ib:0,ie:0,cb:0,ce:0,pv:[0,0,0]});
+    if(!rt.has(c.id))rt.set(c.id,{va:0,vb:0,i:0,cc:0,vprev:0,iprev:0,vd:0,vbe:0,vbc:0,sat:0,ib:0,ie:0,cb:0,ce:0,pv:[0,0,0],T:T0,m1:0,m2:0,h:0});
     const P=posts(c); for(const p of P)addPost(p[0],p[1]);
     if(c.k==='gnd')continue;
     const nd=P.map(p=>node(p[0],p[1]));
     const it={c,a:nd[0],b:nd[1],n:nd,vs:-1};
+    if(c.k==='diode'||c.k==='led')it.m=n++;
     if(c.k==='dc'||c.k==='ac'||c.k==='opamp')it.vs=nv++;
     if(c.k==='dc'||c.k==='ac')vRange=Math.max(vRange,c.k==='dc'?Math.abs(c.v.V):Math.abs(c.v.A)+Math.abs(c.v.off));
     items.push(it);
@@ -635,18 +700,22 @@ function step(){
     for(const e of T.items){
       const c=e.c,s=rt.get(c.id),p=c.v;
       switch(c.k){
-        case 'wire':case 'am':G(e.a,e.b,1/RW);break;
+        case 'wire':G(e.a,e.b,1/RW);break;
+        case 'am':if(!s.blown)G(e.a,e.b,1/Math.max(p.R,1e-4));break;
+        case 'vm':G(e.a,e.b,1/Math.max(p.R,1));break;
         case 'sw':if(p.on)G(e.a,e.b,1/RW);break;
-        case 'res':case 'lamp':G(e.a,e.b,1/Math.max(p.R,1e-6));break;
+        case 'res':G(e.a,e.b,1/Math.max(p.R,1e-6));break;
+        case 'lamp':if(!s.burnt)G(e.a,e.b,1/lampR(c,s));break;
         case 'cap':{const g=Math.max(p.C,1e-15)/dt;G(e.a,e.b,g);I(e.a,e.b,-g*s.vprev);break}
         case 'ind':{const g=dt/Math.max(p.L,1e-12);G(e.a,e.b,g);I(e.a,e.b,s.iprev);break}
         case 'isrc':I(e.a,e.b,p.I);break;
         case 'dc':case 'ac':{const k=n1+e.vs;
           if(e.b>0){A[e.b-1][k]+=1;A[k][e.b-1]+=1}
           if(e.a>0){A[e.a-1][k]-=1;A[k][e.a-1]-=1}
+          A[k][k]-=Math.max(+p.r||0,0);
           b[k]=srcV(c,tt);break}
-        case 'diode':case 'led':{const[Is,nVt]=dp(c),vd=s.vd,ex=Math.exp(Math.min(vd/nVt,80)),id=Is*(ex-1),gd=Is/nVt*ex+1e-12;
-          G(e.a,e.b,gd);I(e.a,e.b,id-gd*vd);break}
+        case 'diode':case 'led':{if(s.burnt)break;const M=dp(c),[id,gd]=djun(M,s.vd);
+          G(e.a,e.m,1/Math.max(M.Rs,1e-3));G(e.m,e.b,gd);I(e.m,e.b,id-gd*s.vd);break}
         case 'npn':case 'pnp':{
           const pol=c.k==='npn'?1:-1,[B,C,E]=e.n,r=bjtI(c,s),J=(ro,co,v)=>{if(ro>0&&co>0)A[ro-1][co-1]+=v},Rh=(ro,v)=>{if(ro>0)b[ro-1]-=v};
           const ieqc=r.ic-pol*(r.a*s.vbe+r.b*s.vbc), ieqb=r.ib-pol*(r.a2*s.vbe+r.b2*s.vbc);
@@ -665,8 +734,8 @@ function step(){
     x=solve(A,b,N); if(!x)return false;
     if(!T.nl)break;
     let conv=true;
-    for(const e of T.dio){const s=rt.get(e.c.id),[Is,nVt]=dp(e.c),vn=V(x,e.a)-V(x,e.b);
-      if(Math.abs(vn-s.vd)>1e-6+1e-5*Math.abs(vn))conv=false; s.vd=pnjlim(vn,s.vd,nVt,Is)}
+    for(const e of T.dio){const s=rt.get(e.c.id);if(s.burnt)continue;const M=dp(e.c),vn=V(x,e.m)-V(x,e.b);
+      if(Math.abs(vn-s.vd)>1e-6+1e-5*Math.abs(vn))conv=false; s.vd=dlim(vn,s.vd,M)}
     for(const e of T.bjt){const s=rt.get(e.c.id),pol=e.c.k==='npn'?1:-1,[B,C,E]=e.n,vb=V(x,B);
       const nbe=pol*(vb-V(x,E)),nbc=pol*(vb-V(x,C));
       if(Math.abs(nbe-s.vbe)>1e-6+1e-5*Math.abs(nbe)||Math.abs(nbc-s.vbc)>1e-6+1e-5*Math.abs(nbc))conv=false;
@@ -680,18 +749,36 @@ function step(){
   for(const e of T.items){
     const c=e.c,s=rt.get(c.id),p=c.v,va=V(x,e.a),vb=V(x,e.b),vd=va-vb;let i=0;
     switch(c.k){
-      case 'wire':case 'am':i=vd/RW;break;
+      case 'wire':i=vd/RW;break;
+      case 'am':case 'vm':{
+        i=c.k==='am'?(s.blown?0:vd/Math.max(p.R,1e-4)):vd/Math.max(p.R,1);
+        const val=c.k==='vm'?vd:i, a=Math.min(1,dt/(+p.mode===1?0.05:0.005));
+        s.m1+=(val-s.m1)*a; s.m2+=(val*val-s.m2)*a;
+        if(c.k==='am'&&!s.blown){const f=Math.max(p.fuse,1e-6);s.h=Math.max(0,s.h+dt*((i/f)**2-1));if(s.h>0.01){s.blown=true;sim.dirty=true}}
+        break}
       case 'sw':i=p.on?vd/RW:0;break;
-      case 'res':case 'lamp':i=vd/Math.max(p.R,1e-6);break;
+      case 'res':i=vd/Math.max(p.R,1e-6);break;
+      case 'lamp':{
+        if(s.burnt){i=0;break}
+        const R=lampR(c,s); i=vd/R;
+        const Pn=Math.max(p.Pn,1e-3), Pin=vd*vd/R, Pout=Pn*(s.T**4-T0**4)/(TN**4-T0**4), Cth=0.05*4*Pn/TN;
+        s.T=Math.max(T0,s.T+dt*(Pin-Pout)/Cth);
+        if(s.T>3450){s.burnt=true;sim.dirty=true}
+        break}
       case 'cap':i=Math.max(p.C,1e-15)/dt*(vd-s.vprev);s.vprev=vd;break;
       case 'ind':i=s.iprev+dt/Math.max(p.L,1e-12)*vd;s.iprev=i;break;
       case 'isrc':i=p.I;break;
       case 'dc':case 'ac':i=-x[n1+e.vs];break;
-      case 'diode':case 'led':{const[Is,nVt]=dp(c);i=Is*(Math.exp(Math.min(s.vd/nVt,80))-1);break}
+      case 'diode':case 'led':{
+        if(s.burnt){i=0;break}
+        const M=dp(c); i=(va-V(x,e.m))/Math.max(M.Rs,1e-3);
+        s.h=Math.max(0,s.h+dt*(Math.abs(i*vd)/M.Pmax-1));
+        if(s.h>0.02){s.burnt=true;sim.dirty=true}
+        break}
       case 'npn':case 'pnp':{const r=bjtI(c,s);i=r.ic;s.ib=r.ib;s.ie=-(r.ic+r.ib);s.pv=e.n.map(q=>V(x,q));s.va=s.pv[1];s.vb=s.pv[2];s.i=i;continue}
       case 'opamp':{i=-x[n1+e.vs];s.pv=e.n.map(q=>V(x,q));s.va=s.pv[2];s.vb=0;s.i=i;continue}
     }
-    if((c.k==='wire'||c.k==='sw'||c.k==='am')&&Math.abs(i)>500)sim.short=true;
+    if((c.k==='wire'||c.k==='sw')&&Math.abs(i)>500)sim.short=true;
     s.va=va;s.vb=vb;s.i=i;
   }
   sim.t=tt;
@@ -801,6 +888,7 @@ function frame(){
   render();
   if(scopes.length)drawScopes(pushed);
   if(++fcount%6===0){$('#time').textContent='t = '+si(sim.t,'s');updInfo()}
+  if(fcount%18===1)for(const e of els)if(e.t==='comp'&&(e.k==='vm'||e.k==='am')){const s=rt.get(e.id);if(s)s.disp=meterText(e,s)}
   requestAnimationFrame(frame);
 }
 
@@ -818,12 +906,18 @@ function updInfo(){
   if(e.k==='gnd')L.push('U = 0 V');
   else if(e.k==='npn'||e.k==='pnp')L.push('Ic = '+si(s.i,'A'),'Ib = '+si(s.ib||0,'A'),'Ube = '+si(pv[0]-pv[2],'V'),'Uce = '+si(pv[1]-pv[2],'V'));
   else if(e.k==='opamp')L.push('U wyj = '+si(pv[2],'V'),'U+ − U− = '+si(pv[1]-pv[0],'V'),'I wyj = '+si(s.i,'A'));
+  else if(e.k==='dc'||e.k==='ac'){const ut=-u,r=Math.max(+e.v.r||0,0);L.push('Napięcie na zaciskach = '+si(ut,'V'),'I = '+si(s.i,'A'),'Moc oddawana = '+si(ut*s.i,'W'));if(r)L.push('Straty wewnątrz = '+si(s.i*s.i*r,'W'))}
+  else if(e.k==='vm'||e.k==='am'){L.push('Wskazanie: '+(s.disp||'—'));if(e.k==='am')L.push('Spadek napięcia na mierniku = '+si(u,'V'));if(s.blown)L.push('Bezpiecznik przepalony');}
+  else if(e.k==='lamp'){L.push(s.burnt?'Żarnik przepalony':'Temperatura żarnika ≈ '+Math.round((s.T||T0)-273)+' °C','Rezystancja teraz = '+si(s.burnt?Infinity:lampR(e,s),'Ω'),'U = '+si(u,'V'),'I = '+si(s.i,'A'),'P = '+si(u*s.i,'W'))}
+  else if(e.k==='diode'||e.k==='led'){L.push('U = '+si(u,'V'),'I = '+si(s.i,'A'),'P = '+si(u*s.i,'W')+' (maks. '+si(dp(e).Pmax,'W')+')');if(s.burnt)L.push('Uszkodzona przez przeciążenie')}
   else{
     if(e.k!=='am')L.push('U = '+si(u,'V'));
     if(e.k!=='vm')L.push('I = '+si(s.i,'A'));
     if(!['wire','vm','am','sw'].includes(e.k))L.push('P = '+si(u*s.i,'W'));
   }
   const h=L.join('<br>'); if(box.innerHTML!==h)box.innerHTML=h; box.hidden=false;
+  const br=ss.length===1?String(!!((rt.get(ss[0].id)||{}).burnt||(rt.get(ss[0].id)||{}).blown)):'';
+  if(PP.dataset.br!==br&&!PP.contains(document.activeElement))renderProps();
 }
 
 /* ---------- history & storage ---------- */
@@ -897,6 +991,7 @@ const sec=(t,h)=>`<h4>${t}</h4>${h}`;
 const swatches=(p,list,cur)=>`<div class="sw">${list.map(c=>`<button data-p="${p}" data-v="${c}" class="${c===cur?'on':''} ${c==='transparent'?'tr':''}" style="${c==='transparent'?'':'background:'+c}" aria-label="Kolor ${c==='transparent'?'przezroczysty':c}"></button>`).join('')}<input type="color" data-pc="${p}" value="${cur==='transparent'?'#ffffff':cur}" aria-label="Własny kolor"></div>`;
 const segs=(p,list,cur)=>`<div class="sg">${list.map(([v,l])=>`<button data-p="${p}" data-v="${v}" class="${String(v)===String(cur)?'on':''}">${l}</button>`).join('')}</div>`;
 function renderProps(){
+  PP.dataset.br='';
   const P=$('#props'), se=[...sel].map(byId).filter(Boolean);
   const dr=se.filter(e=>e.t!=='comp'), cm=se.filter(e=>e.t==='comp');
   let h='';
@@ -921,6 +1016,8 @@ function renderProps(){
       if(q.opt)h+=`<label class="fld">${q.l}<select data-cp="${q.k}">${q.opt.map((o,i)=>`<option value="${i}" ${(c.v[q.k]|0)===i?'selected':''}>${o}</option>`).join('')}</select></label>`;
       else h+=`<label class="fld">${q.l} (${q.u})<input data-cp="${q.k}" value="${si(c.v[q.k],q.u).replace(/\s*\S*$/,m=>m.trim()===q.u?'':m).trim()}" inputmode="decimal"></label>`;
     }
+    const cs=rt.get(c.id)||{}, broken=!!(cs.burnt||cs.blown); PP.dataset.br=String(broken);
+    if(broken)h+=`<div class="sg" style="margin-bottom:8px"><button data-a="repair" class="on">${c.k==='am'?'Wymień bezpiecznik':c.k==='lamp'?'Wymień żarówkę':'Wymień diodę'}</button></div>`;
     if(c.k==='sw')h+=`<div class="sg" style="margin-bottom:8px"><button data-a="toggle" class="${c.v.on?'on':''}">${c.v.on?'Zamknięty':'Otwarty'} — przełącz</button></div>`;
     h+=`<div class="sg"><button data-a="rot">Obróć 90°</button><button data-a="flip">${TRI[c.k]?'Odbij lustrzanie':'Zamień końce'}</button><button data-a="scope">Oscyloskop</button></div>`;
   }
@@ -956,8 +1053,11 @@ PP.addEventListener('change',ev=>{
   if(t.dataset.cp){
     const c=[...sel].map(byId).find(e=>e&&e.t==='comp'); if(!c)return;
     const q=K[c.k].p.find(q=>q.k===t.dataset.cp);
-    if(q.opt)c.v[q.k]=+t.value;
-    else{let v=parseSI(t.value);if(isFinite(v)){if(['R','C','L','f','P'].includes(q.k))v=Math.max(Math.abs(v),1e-12);c.v[q.k]=v}}
+    if(q.opt){c.v[q.k]=+t.value;if(c.k==='lamp'&&q.k==='model'){const L=LAMPS[+t.value];if(L&&L[1]){c.v.Vn=L[1];c.v.Pn=L[2]}}}
+    else{let v=parseSI(t.value);if(isFinite(v)){
+      if(['R','C','L','f','P','Vn','Pn','fuse'].includes(q.k))v=Math.max(Math.abs(v),1e-12);
+      if(q.k==='r')v=Math.abs(v);
+      c.v[q.k]=v; if(c.k==='lamp')c.v.model=LAMPS.length-1}}
     commit(); renderProps();
   }
 });
@@ -980,6 +1080,7 @@ function action(a){
   }
   const c=se.find(e=>e.t==='comp'); if(!c)return;
   if(a==='toggle'){c.v.on=!c.v.on;commit();renderProps()}
+  if(a==='repair'){const s=rt.get(c.id);if(s){s.burnt=false;s.blown=false;s.h=0;s.T=T0;s.vd=0}sim.dirty=true;renderProps()}
   if(a==='rot'){const dx=c.x2-c.x1,dy=c.y2-c.y1;c.x2=c.x1-dy;c.y2=c.y1+dx;commit()}
   if(a==='flip'){if(TRI[c.k])c.v.flip=!c.v.flip;else[c.x1,c.y1,c.x2,c.y2]=[c.x2,c.y2,c.x1,c.y1];commit()}
   if(a==='scope')addScope(c.id);
@@ -1366,7 +1467,9 @@ const EX={
   rc:{n:'Ładowanie kondensatora (RC)',note:'Przełącz, aby ładować\ni rozładowywać',c:[['dc',4,12,4,4,{V:5}],['sw',4,4,10,4,{on:true}],['res',10,4,16,4,{R:1000}],['cap',16,4,16,12,{C:1e-5}],['wire',16,12,4,12],['gnd',4,12,4,14],['res',16,4,22,4,{R:2200}],['sw',22,4,22,12,{on:false}],['wire',22,12,16,12]],scope:3},
   rect:{n:'Prostownik z filtrem',c:[['ac',4,12,4,4,{A:10,f:50}],['diode',4,4,12,4],['wire',12,4,17,4],['cap',12,4,12,12,{C:1e-4}],['res',17,4,17,12,{R:1000}],['wire',17,12,12,12],['wire',12,12,4,12],['gnd',4,12,4,14]],scope:4},
   rlc:{n:'Drgania w obwodzie RLC',c:[['ac',4,12,4,4,{A:2.5,f:20,off:2.5,wave:1}],['res',4,4,10,4,{R:10}],['ind',10,4,16,4,{L:0.1}],['cap',16,4,16,12,{C:1e-5}],['wire',16,12,4,12],['gnd',4,12,4,14]],scope:3},
-  lamp:{n:'Żarówki szeregowo i równolegle',c:[['dc',4,12,4,4,{V:12}],['wire',4,4,10,4],['lamp',10,4,16,4,{R:100,P:0.4}],['wire',16,4,20,4],['lamp',20,4,20,12,{R:100,P:0.4}],['wire',16,4,16,6],['lamp',16,6,16,12,{R:100,P:0.4}],['wire',20,12,16,12],['wire',16,12,4,12],['gnd',4,12,4,14],['am',20,4,24,4],['wire',24,4,24,12],['wire',24,12,20,12]]},
+  bat:{n:'Akumulator, żarówka i mierniki',note:'Włącz: prąd na starcie jest duży,\nbo zimny żarnik ma małą rezystancję.\nNapięcie akumulatora spada pod obciążeniem.',c:[['dc',6,12,6,4,{V:12.6,r:0.3}],['wire',6,4,10,4],['sw',10,4,14,4,{on:false}],['am',14,4,20,4,{}],['lamp',20,4,20,12,{model:1,Vn:12,Pn:21}],['wire',20,12,6,12],['gnd',6,12,6,14],['wire',6,4,1,4],['vm',1,4,1,12,{}],['wire',1,12,6,12]],scope:4},
+  zener:{n:'Stabilizator z diodą Zenera',c:[['dc',2,12,2,4,{V:12}],['res',2,4,8,4,{R:470}],['diode',8,12,8,4,{type:3}],['wire',8,4,12,4],['res',12,4,12,12,{R:1000}],['wire',12,12,8,12],['wire',8,12,2,12],['gnd',2,12,2,14],['wire',12,4,17,4],['vm',17,4,17,12,{}],['wire',17,12,12,12]]},
+  lamp:{n:'Żarówki szeregowo i równolegle',c:[['dc',4,12,4,4,{V:12}],['wire',4,4,10,4],['lamp',10,4,16,4,{}],['wire',16,4,20,4],['lamp',20,4,20,12,{}],['wire',16,4,16,6],['lamp',16,6,16,12,{}],['wire',20,12,16,12],['wire',16,12,4,12],['gnd',4,12,4,14]]},
   bjt:{n:'Tranzystor jako przełącznik',note:'Przełącznik daje mały prąd bazy,\ntranzystor włącza diodę',c:[['dc',2,12,2,2,{V:9}],['wire',2,2,6,2],['wire',6,2,14,2],['res',14,2,14,5,{R:470}],['led',14,5,14,8,{col:1}],['npn',10,10,14,10,{beta:100}],['wire',14,12,2,12],['gnd',2,12,2,14],['sw',6,2,6,6,{on:false}],['res',6,6,6,10,{R:10000}],['wire',6,10,10,10]],scope:5},
   opamp:{n:'Wzmacniacz odwracający (wzmocnienie −2)',c:[['ac',2,12,2,7,{A:1,f:50}],['res',2,7,10,7,{R:10000}],['opamp',10,8,14,8,{}],['wire',10,7,10,4],['res',10,4,14,4,{R:20000}],['wire',14,4,14,8],['wire',10,9,10,12],['wire',10,12,2,12],['gnd',2,12,2,14],['wire',14,8,18,8],['res',18,8,18,12,{R:10000}],['wire',18,12,10,12]],scope:[0,2]},
 };
@@ -1377,7 +1480,7 @@ function buildExample(k){
   const out=[txt(4*g,0,ex.n,28),...cs];
   if(ex.note){
     const n=txt(27*g,5*g,ex.note,20,'#1971c2');out.push(n);
-    const to={led:[8,3.5],rc:[11,3.5],bjt:[7,4]}[k]||[12,4];
+    const to={led:[8,3.5],rc:[11,3.5],bjt:[7,4],bat:[12.5,2.8]}[k]||[12,4];
     const ar=newEl('arrow',{x:26*g,y:7*g});Object.assign(ar,{stroke:'#1971c2',sw:2,pts:[[0,0],[(to[0]-26)*g,(to[1]-7)*g]]});
     out.push(ar);
   }
