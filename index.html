@@ -154,6 +154,16 @@ body.menuopen #props,body.menuopen #info{display:none!important}
 #ciMan li button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:34px;padding:3px 12px;font-weight:600}
 #modal #ciMan ol{margin:6px 0 10px;padding-left:22px}#ciMan li{margin:8px 0}
 #modal #ciMan textarea{height:90px}
+#ciKey{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#ciKey input[type=password]{flex:1 1 220px;font:inherit;font-size:16px;min-height:38px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#ciKey button,#ciKeyed button{border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:38px;padding:3px 14px;font-weight:600}
+#ciKey button{background:var(--acc);border-color:var(--acc);color:#fff}.dark #ciKey button{color:#10131c}
+#ciMan label{display:flex;gap:8px;align-items:center;font-size:14px}
+#ciMan h3{margin:4px 0 0}#ciMan summary{cursor:pointer;margin-top:12px;font-weight:600}#ciMan a{color:var(--acc)}
+#ciKeyed{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:10px}
+#ciKeyed button{min-height:30px;font-weight:400;font-size:13px}
+#collab .note{width:100%;font-size:13px}
+#collab .wide{width:100%;min-height:34px;font-weight:600}
 [hidden]{display:none!important}
 @media(max-width:1180px){#simp{top:auto;bottom:64px;right:12px}#info{bottom:auto;top:120px}#tools{left:62px;transform:none;max-width:calc(100vw - 74px)}#ctools{right:12px;margin:0}}
 #collab{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);flex-wrap:wrap}
@@ -1553,6 +1563,7 @@ function render(){
     ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,17);ctx.lineTo(4.5,13);ctx.lineTo(8,20);ctx.lineTo(10.5,19);ctx.lineTo(7,12);ctx.lineTo(12.5,12);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.font='600 13px system-ui';const tw=ctx.measureText(nm).width;ctx.fillRect(12,19,tw+12,20);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(nm,18,29.5);ctx.restore();
   }
+  lzDraw();
   if(drag&&drag.mode==='box'){const a=drag.start,b=drag.cur;ctx.fillStyle='rgba(31,94,255,.07)';ctx.strokeStyle=SELC;ctx.lineWidth=1/cam.z;
     ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));ctx.strokeRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y))}
   if(drag&&drag.mode==='erase'){ctx.fillStyle='rgba(224,49,49,.15)';ctx.beginPath();ctx.arc(mouseW.x,mouseW.y,8/cam.z,0,Math.PI*2);ctx.fill()}
@@ -1679,6 +1690,7 @@ const IC={
  free:'<path d="M13.6 3.6l2.8 2.8L7.2 15.6H4.4v-2.8z"/>',
  text:'<path d="M4.5 5.5V4h11v1.5M10 4v12M8 16h4"/>',
  eraser:'<path d="M8.5 16.5h8M3.6 12.4 11.2 4.8l4.4 4.4-7.3 7.3H6z"/>',
+ laser:'<path d="M3.5 16.5 10 10"/><circle cx="12" cy="8" r="1.6"/><path d="M12 2.5v2M17.5 8h-2M15.9 4.1l-1.4 1.4M15.9 11.9l-1.4-1.4M8.1 4.1l1.4 1.4"/>',
  lock:'<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>',
  unlock:'<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 5.8-1"/>'
 };
@@ -1716,7 +1728,7 @@ function setSym(eu){
   document.querySelectorAll('[data-sym]').forEach(b=>b.classList.toggle('on',(b.dataset.sym==='eu')===euro));
 }
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-sym]');if(b){setSym(b.dataset.sym==='eu');save()}});
-const DT=[['select','Zaznaczanie','V lub 1'],['hand','Przesuwanie widoku','H'],null,['rect','Prostokąt','R lub 2'],['diamond','Romb','D lub 3'],['ellipse','Elipsa','O lub 4'],['arrow','Strzałka','A lub 5'],['line','Linia','L lub 6'],['free','Rysowanie odręczne','P lub 7'],['text','Tekst','T lub 8'],['eraser','Gumka','E lub 0']];
+const DT=[['select','Zaznaczanie','V lub 1'],['hand','Przesuwanie widoku','H'],null,['rect','Prostokąt','R lub 2'],['diamond','Romb','D lub 3'],['ellipse','Elipsa','O lub 4'],['arrow','Strzałka','A lub 5'],['line','Linia','L lub 6'],['free','Rysowanie odręczne','P lub 7'],['text','Tekst','T lub 8'],['eraser','Gumka','E lub 0'],['laser','Laser: pokazuje wszystkim, nic nie rysuje','K']];
 $('#tools').innerHTML=`<button id="lockb" title="Zablokuj narzędzie po narysowaniu (Q)" aria-label="Blokada narzędzia"><svg viewBox="0 0 20 20">${IC.unlock}</svg></button><span class="sep"></span>`+
   DT.map(t=>t?`<button data-tool="${t[0]}" title="${t[1]} — ${t[2]}" aria-label="${t[1]}"><svg viewBox="0 0 20 20">${IC[t[0]]}</svg></button>`:'<span class="sep"></span>').join('')+
   `<button id="imgb" title="Wstaw obraz — 9 (albo wklej Ctrl+V / przeciągnij plik)" aria-label="Wstaw obraz"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8.5" r="1.4"/><path d="M3.5 14.5l4.5-4 3 2.5 2.5-2 3 3"/></svg></button><span class="sep"></span><button id="thmb" aria-label="Przełącz tryb jasny / ciemny">☾</button>`;
@@ -1953,6 +1965,7 @@ cv.addEventListener('pointerdown',ev=>{
   cv.setPointerCapture(ev.pointerId);
   ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(ptrs.size===2){
+    lzEnd();
     if(drag&&drag.mode==='create'){els=els.filter(x=>x!==drag.e);sim.dirty=true}
     const [a,b]=[...ptrs.values()];
     drag={mode:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),z0:cam.z,mid:toW((a.x+b.x)/2,(a.y+b.y)/2)};return;
@@ -1982,6 +1995,7 @@ cv.addEventListener('pointerdown',ev=>{
     }else{if(!ev.shiftKey)sel.clear();drag={mode:'box',start:w,cur:w,base:new Set(sel)}}
     renderProps();return;
   }
+  if(tool==='laser'){lzStart(ev.pointerId,w);return}
   if(tool==='eraser'){drag={mode:'erase',n:0};eraseAt(w);return}
   if(tool==='text'){
     ev.preventDefault();
@@ -2002,6 +2016,7 @@ cv.addEventListener('pointermove',ev=>{
   const w=toW(ev.clientX,ev.clientY); mouseW=w;
   if(room)room.presence({cur:[Math.round(w.x),Math.round(w.y)]}).catch(()=>{});
   if(P2P.code)p2pPresence({cur:[Math.round(w.x),Math.round(w.y)]});
+  if(lz&&lzp===ev.pointerId){lzAdd(w);return}
   if(drag)queueMicrotask(sendLive);
   if(!drag){
     if(tool==='select'){
@@ -2066,6 +2081,7 @@ cv.addEventListener('pointermove',ev=>{
   }
 });
 function finish(ev){
+  if(lzp===ev.pointerId)lzEnd();
   const had=!!drag;
   finishInner(ev);
   if(had&&!drag){if(room)room.presence({live:null}).catch(()=>{});liveSent=false;p2pPresence({live:null})}
@@ -2168,7 +2184,7 @@ document.addEventListener('paste',ev=>{
 });
 
 /* ---------- keyboard ---------- */
-const KEYT={v:'select','1':'select',h:'hand',r:'rect','2':'rect',d:'diamond','3':'diamond',o:'ellipse','4':'ellipse',a:'arrow','5':'arrow',l:'line','6':'line',p:'free',x:'free','7':'free',t:'text','8':'text',e:'eraser','0':'eraser'};
+const KEYT={v:'select','1':'select',h:'hand',r:'rect','2':'rect',d:'diamond','3':'diamond',o:'ellipse','4':'ellipse',a:'arrow','5':'arrow',l:'line','6':'line',p:'free',x:'free','7':'free',t:'text','8':'text',e:'eraser','0':'eraser',k:'laser'};
 window.addEventListener('keydown',ev=>{
   const tg=ev.target; if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'))return;
   if(!$('#modal').hidden){if(ev.key==='Escape')closeModal();return}
@@ -2306,7 +2322,7 @@ function pngModal(url){
 function help(){
   const R=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
   modal(`<h2>Skróty klawiszowe</h2><div class="cols"><div><h3>Narzędzia</h3><table>
-  ${R('Zaznaczanie','<kbd>V</kbd> <kbd>1</kbd>')}${R('Przesuwanie widoku','<kbd>H</kbd> / spacja')}${R('Prostokąt','<kbd>R</kbd> <kbd>2</kbd>')}${R('Romb','<kbd>D</kbd> <kbd>3</kbd>')}${R('Elipsa','<kbd>O</kbd> <kbd>4</kbd>')}${R('Strzałka','<kbd>A</kbd> <kbd>5</kbd>')}${R('Linia','<kbd>L</kbd> <kbd>6</kbd>')}${R('Ołówek','<kbd>P</kbd> <kbd>7</kbd>')}${R('Tekst','<kbd>T</kbd> <kbd>8</kbd>')}${R('Gumka','<kbd>E</kbd> <kbd>0</kbd>')}${R('Blokada narzędzia','<kbd>Q</kbd>')}
+  ${R('Zaznaczanie','<kbd>V</kbd> <kbd>1</kbd>')}${R('Przesuwanie widoku','<kbd>H</kbd> / spacja')}${R('Prostokąt','<kbd>R</kbd> <kbd>2</kbd>')}${R('Romb','<kbd>D</kbd> <kbd>3</kbd>')}${R('Elipsa','<kbd>O</kbd> <kbd>4</kbd>')}${R('Strzałka','<kbd>A</kbd> <kbd>5</kbd>')}${R('Linia','<kbd>L</kbd> <kbd>6</kbd>')}${R('Ołówek','<kbd>P</kbd> <kbd>7</kbd>')}${R('Tekst','<kbd>T</kbd> <kbd>8</kbd>')}${R('Gumka','<kbd>E</kbd> <kbd>0</kbd>')}${R('Laser (widzą wszyscy, znika)','<kbd>K</kbd>')}${R('Blokada narzędzia','<kbd>Q</kbd>')}
   </table><h3>Edycja</h3><table>${R('Cofnij / ponów','<kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd>')}${R('Kopiuj / wytnij / wklej','<kbd>Ctrl+C</kbd> <kbd>X</kbd> <kbd>V</kbd>')}${R('Duplikuj','<kbd>Ctrl+D</kbd> lub Alt+przeciągnij')}${R('Zaznacz wszystko','<kbd>Ctrl+A</kbd>')}${R('Usuń','<kbd>Delete</kbd>')}${R('Powiększ tekst lub obraz','przeciągnij róg')}${R('Przesuń','strzałki')}${R('Kwadrat / prosta pod kątem','przytrzymaj <kbd>Shift</kbd>')}${R('Nowy tekst','dwuklik na tablicy')}</table></div>
   <div><h3>Elementy obwodu</h3><table>${Object.keys(K).map(k=>R(K[k].n,'<kbd>Shift+'+K[k].key+'</kbd>')).join('')}</table>
   <h3>Widok</h3><table>${R('Powiększenie','<kbd>Ctrl</kbd>+kółko')}${R('Pokaż wszystko','<kbd>Shift+1</kbd>')}${R('Siatka','<kbd>G</kbd>')}${R('Tryb jasny / ciemny','<kbd>Shift+Alt+D</kbd>')}</table><h3>Globalny oscyloskop</h3><table>${R('Zatrzymaj i postaw kursor','kliknięcie')}${R('Powiększ w czasie','kółko')}${R('Przewiń','przeciąganie lub <kbd>Shift</kbd>+kółko')}${R('Skala pionowa','<kbd>Ctrl</kbd>+kółko')}</table><h3>Inne oscyloskopy</h3><table>${R('Zwykły: cofnij się w czasie','kółko lub przeciąganie')}${R('Zwykły: powiększ','<kbd>Ctrl</kbd>+kółko')}${R('Na tablicy: zatrzymaj i postaw kursor','kliknięcie')}${R('Na tablicy: powiększ / przewiń','kółko / przeciąganie')}</table><h3>Plik</h3><table>${R('Zapisz / otwórz','<kbd>Ctrl+S</kbd> <kbd>Ctrl+O</kbd>')}</table></div></div>
@@ -2352,8 +2368,16 @@ function circModal(near){
   <div id="ciDrop"><p>Upuść tu obraz lub PDF albo wklej obraz (Ctrl+V)</p><div class="acts"><button data-x="cipick">Wybierz plik</button><button data-x="cidraw">Weź rysunek z tablicy</button></div></div>
   <div id="ciView" hidden><div id="ciNav" hidden><button data-x="ciprev" aria-label="Poprzednia strona">‹</button><span></span><button data-x="cinext" aria-label="Następna strona">›</button></div><canvas id="ciC"></canvas><p>Jeśli na obrazie jest coś jeszcze, przeciągnij po nim i zaznacz sam schemat.</p></div>
   <div id="ciMsg" role="status"></div>
-  <div id="ciMan" hidden><p>Automatyczne rozpoznawanie działa w wersji tej strony na claude.ai. Tutaj zrobisz to w trzech krokach:</p><ol><li><button data-x="ciprompt">Kopiuj polecenie</button> i wklej je na czacie z Claude lub innym AI, które czyta obrazy.</li><li><button data-x="ciimg">Kopiuj obraz</button> i dołącz go do tej samej wiadomości.</li><li>Wklej tutaj odpowiedź:</li></ol><textarea id="ciTA" aria-label="Odpowiedź z czatu"></textarea></div>
+  <div id="ciKeyed" hidden><span>Rozpoznawanie na Twój klucz API Claude.</span><button data-x="cidelkey">Usuń klucz</button></div>
+  <div id="ciMan" hidden><div id="ciKeyBox"><h3>Automatycznie, własnym kluczem</h3><p>Wklej raz klucz API Claude, a potem wystarczy prawy przycisk na obrazie. Klucz utworzysz na <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Rozpoznawanie jest płatne z tamtego konta, więc ustaw na nim limit wydatków.</p>
+  <form id="ciKey"><input type="password" id="ciKeyIn" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" aria-label="Klucz API Claude"><button>Rozpoznaj</button></form>
+  <label><input type="checkbox" id="ciKeyKeep"> Zapamiętaj klucz w tej przeglądarce (nie zaznaczaj na wspólnym komputerze)</label><p>Klucz nie trafia na tablicę ani do innych osób w klasie. Strona wysyła go tylko do Anthropic.</p></div>
+  <details><summary>Bez klucza, przez czat z AI</summary><ol><li><button data-x="ciprompt">Kopiuj polecenie</button> i wklej je na czacie z Claude lub innym AI, które czyta obrazy.</li><li><button data-x="ciimg">Kopiuj obraz</button> i dołącz go do tej samej wiadomości.</li><li>Wklej tutaj odpowiedź:</li></ol><textarea id="ciTA" aria-label="Odpowiedź z czatu"></textarea></details></div>
   <div class="acts"><button data-x="close">Anuluj</button><button data-x="cistop" hidden>Przerwij</button><button data-x="ciput" hidden>Wstaw sam obraz</button><button class="pri" data-x="cigo" hidden>Rozpoznaj obwód</button></div>`);
+  $('#ciKeyBox').hidden=hosted; if(hosted)$('#ciMan details').open=true;
+  $('#ciMan details').ontoggle=ciButtons;
+  $('#ciKey').onsubmit=ev=>{ev.preventDefault();const k=$('#ciKeyIn').value.trim();if(!/^sk-ant-[\w-]{20,}$/.test(k)){ciMsg('To nie wygląda na klucz API Claude. Zaczyna się od sk-ant-.',true);return}
+    apiKey=k;if($('#ciKeyKeep').checked)try{localStorage.setItem(KEYN,k)}catch(_){} $('#ciKeyIn').value='';ciGo()};
   const D=$('#ciDrop'),M=$('#mbox');
   M.ondragover=ev=>{if(!$('#ciDrop'))return;ev.preventDefault();D.classList.add('over')}; M.ondragleave=()=>D.classList.remove('over');
   M.ondrop=ev=>{if(!$('#ciDrop'))return;ev.preventDefault();D.classList.remove('over');const f=ev.dataTransfer.files[0];if(f)ciFile(f)};
@@ -2365,7 +2389,7 @@ const isPdf=f=>!!f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name||''));
 function ciMsg(t,bad){const m=$('#ciMsg');if(!m)return;m.textContent=t||'';m.classList.toggle('bad',!!bad)}
 function ciButtons(){
   const q=x=>$(`#mbox [data-x=${x}]`),on=!!CI.ctl,im=!!CI.img; if(!q('cigo'))return;
-  q('cigo').hidden=!im||on; q('cigo').textContent=sampleNS?'Rozpoznaj obwód':'Wstaw obwód'; q('ciput').hidden=!im||on||!!CI.near; q('cistop').hidden=!on; $('#ciMan').hidden=!im||!!sampleNS; $('#ciDrop').hidden=on||(im&&CI.fixed);
+  const ai=!!asker(); q('cigo').hidden=!im||on||(!ai&&!$('#ciMan details').open); q('cigo').textContent=ai?'Rozpoznaj obwód':'Wstaw obwód'; $('#ciKeyed').hidden=!!sampleNS||!apiKey||on; q('ciput').hidden=!im||on||!!CI.near; q('cistop').hidden=!on; $('#ciMan').hidden=!im||ai||on; $('#ciDrop').hidden=on||(im&&CI.fixed);
 }
 /* take a picture (canvas, image) as the source, on white, at most 2400 px a side */
 function ciSet(src,w,h){
@@ -2422,27 +2446,59 @@ function circFrom(list){
   const im=list.length===1&&list[0].t==='img'&&!list[0].ang?imgFor(list[0]):null;
   circModal(boundsOf(list));
   if(im&&im.naturalWidth)ciSet(im,im.naturalWidth,im.naturalHeight); else{const c=listCanvas(list,2,2200);ciSet(c,c.width,c.height)}
-  if(sampleNS)ciGo();
+  if(asker())ciGo();
 }
 function ciClick(x,b){
+  if(x==='cidelkey'){dropKey();ciMsg('Klucz usunięty z tej przeglądarki.');ciButtons()}
   if(x==='cipick')ciIn.click();
   if(x==='cidraw'){const d=e=>e.t!=='comp'&&!isBS(e),L=[...sel].map(byId).filter(e=>e&&d(e)),A=L.length?L:els.filter(d);if(!A.length){ciMsg('Na tablicy nie ma żadnego rysunku.',true);return}
     const c=listCanvas(A,2,2200);CI.pdf=null;$('#ciNav').hidden=true;CI.near=boundsOf(A);ciMsg('');ciSet(c,c.width,c.height)}
   if((x==='ciprev'||x==='cinext')&&CI.pdf&&!CI.ctl){const n=clamp(CI.pg+(x==='cinext'?1:-1),1,CI.pdf.numPages);if(n!==CI.pg){CI.pg=n;ciPage().catch(()=>ciMsg('Nie udało się wczytać strony.',true))}}
-  if(x==='cigo'){if(sampleNS)ciGo();else if($('#ciTA').value.trim())ciAccept($('#ciTA').value);else ciMsg('Najpierw wklej odpowiedź z czatu.',true)}
+  if(x==='cigo'){if(asker())ciGo();else if($('#ciTA').value.trim())ciAccept($('#ciTA').value);else ciMsg('Najpierw wklej odpowiedź z czatu.',true)}
   if(x==='cistop'&&CI.ctl){CI.ctl.abort();CI.ctl=null;ciMsg('Przerwano.');ciButtons()}
   if(x==='ciput'){toBlob(ciOut(1400)).then(bl=>{closeModal();addImageFile(bl)})}
   const ok=()=>b.textContent='Skopiowano',no=()=>b.textContent='Kopiowanie zablokowane';
   if(x==='ciprompt'){try{navigator.clipboard.writeText(CIP).then(ok,no)}catch(_){no()}}
   if(x==='ciimg'){try{navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(ciOut(1600))})]).then(ok,no)}catch(_){no()}}
 }
-const CIE={not_granted:'Strona nie ma zgody na użycie Claude, więc nie może rozpoznać obrazu.',sampling_disabled:'Claude jest niedostępny na tym koncie.',rate_limited:'Limit użycia Claude został na razie wyczerpany. Spróbuj później.',session_expired:'Zaloguj się ponownie na claude.ai.',image_rejected:'Ten obraz nie nadaje się do odczytu. Spróbuj innego pliku.',images_unavailable:'W tym widoku nie można wysłać obrazu do Claude.',refused:'Claude nie odczytał tego obrazu. Spróbuj innego.'};
+/* Outside claude.ai: the official SDK straight from the browser, with the viewer's own key. It is loaded only when used.
+   The key stays in this variable, or in localStorage if the viewer ticked the box; it never goes to the board or to peers. */
+const KEYN='szk-claude-key';
+let hosted=false, apiKey=(()=>{try{return localStorage.getItem(KEYN)||''}catch(_){return''}})(), sdkP=null;
+const asker=()=>sampleNS||(apiKey&&!hosted?apiAsk:null);
+function dropKey(){apiKey='';try{localStorage.removeItem(KEYN)}catch(_){}}
+async function apiAsk(prompt,o){
+  const err=c=>({code:c,message:c});
+  if(!sdkP)sdkP=import('https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.14.0/+esm').catch(e=>{sdkP=null;console.warn('SDK:',e&&e.message);throw err('load')});
+  const A=(await sdkP).default, b=o.images[0], data=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=()=>rej(err('image_rejected'));f.readAsDataURL(b)});
+  if(o.signal.aborted)throw err('cancelled');
+  try{
+    const client=new A({apiKey,dangerouslyAllowBrowser:true});
+    const st=client.beta.messages.stream({model:'claude-opus-5-5',max_tokens:32000,thinking:{type:'adaptive'},output_config:{effort:'high'},
+      betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
+      messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:b.type,data}},{type:'text',text:prompt}]}]},{signal:o.signal});
+    st.on('text',(delta,text)=>o.onText({text,delta}));
+    const m=await st.finalMessage();
+    if(m.stop_reason==='refusal')throw err('refused');
+    return{text:m.content.filter(c=>c.type==='text').map(c=>c.text).join(''),truncated:m.stop_reason==='max_tokens'};
+  }catch(e){
+    if(e&&typeof e.code==='string'&&CIE[e.code])throw e;
+    if(e instanceof A.APIUserAbortError)throw err('cancelled');
+    if(e instanceof A.AuthenticationError){dropKey();throw err('bad_key')}
+    if(e instanceof A.PermissionDeniedError)throw err('no_access');
+    if(e instanceof A.RateLimitError)throw err('api_rate');
+    if(e instanceof A.BadRequestError)throw err(/credit balance/i.test(e.message)?'no_credit':'bad_request');
+    if(e instanceof A.APIConnectionError)throw err('net');
+    throw err('upstream_error');
+  }
+}
+const CIE={bad_key:'Claude odrzucił ten klucz. Sprawdź, czy jest skopiowany w całości i nadal aktywny.',no_access:'Ten klucz nie ma dostępu do potrzebnego modelu.',api_rate:'Za dużo zapytań naraz na tym kluczu. Spróbuj za chwilę.',no_credit:'Na koncie API Claude nie ma środków. Doładuj je na platform.claude.com.',bad_request:'Claude nie przyjął tego zapytania. Spróbuj mniejszego obrazu.',net:'Brak połączenia z Claude. Sprawdź internet lub blokadę reklam.',load:'Nie udało się pobrać biblioteki Claude. Sprawdź połączenie z internetem.',not_granted:'Strona nie ma zgody na użycie Claude, więc nie może rozpoznać obrazu.',sampling_disabled:'Claude jest niedostępny na tym koncie.',rate_limited:'Limit użycia Claude został na razie wyczerpany. Spróbuj później.',session_expired:'Zaloguj się ponownie na claude.ai.',image_rejected:'Ten obraz nie nadaje się do odczytu. Spróbuj innego pliku.',images_unavailable:'W tym widoku nie można wysłać obrazu do Claude.',refused:'Claude nie odczytał tego obrazu. Spróbuj innego.'};
 async function ciGo(){
-  if(!CI.img||CI.ctl||!sampleNS)return;
+  const ask=asker(); if(!CI.img||CI.ctl||!ask)return;
   const ctl=CI.ctl=new AbortController(),t0=Date.now(); let n=0; ciButtons();
   const say=()=>{if(CI.ctl===ctl)ciMsg((n?`Rozpoznaję obwód, odczytane elementy: ${n}`:'Claude ogląda obraz')+`… ${Math.round((Date.now()-t0)/1000)} s`)}; say(); const iv=setInterval(say,1000);
   try{
-    const r=await sampleNS(CIP,{images:[await toBlob(ciOut(1600))],modelTier:'complex',cache:false,signal:ctl.signal,onText:({text})=>{n=(text.match(/"k"\s*:/g)||[]).length;say()}});
+    const r=await ask(CIP,{images:[await toBlob(ciOut(1600))],modelTier:'complex',cache:false,signal:ctl.signal,onText:({text})=>{n=(text.match(/"k"\s*:/g)||[]).length;say()}});
     if(CI.ctl!==ctl)return; CI.ctl=null;
     if(r.truncated)ciMsg('Schemat jest za duży na jeden raz. Zaznacz na obrazie jego część.',true); else ciAccept(r.text);
   }catch(e){
@@ -2648,18 +2704,52 @@ function resolveNames(){
   if(!ids.length)return;
   usr.profiles(ids).then(ps=>{for(const id of ids)names[id]=(ps&&ps[id]&&ps[id].name)||'Ktoś';updCollab()},()=>{});
 }
+/* ---------- laser ----------
+   Points at things without drawing: the trace travels with the live cursors, fades after release and is never stored. */
+let lzp=null, lz=null, lzT=0, lzTimer=0, lzOff=0; const LZS=[], lzSeen=new Map();
+function lzSend(){
+  lzTimer=0; lzT=Date.now(); const s=lz||LZS.filter(s=>s.k==='me').pop(); if(!s)return;
+  const d={id:s.id,n:s.n,on:!s.end,p:s.pts.slice(-80).flat().map(r1)};
+  if(P2P.code)p2pPresence({lz:d}); if(room)room.presence({lz:d}).catch(()=>{});
+}
+const lzQueue=()=>{if(!lzTimer)lzTimer=setTimeout(lzSend,Math.max(0,50-(Date.now()-lzT)))};
+function lzStart(id,w){lzEnd();clearTimeout(lzOff);lzp=id;lz={k:'me',id:Math.floor(Math.random()*1e9)+1,pts:[[w.x,w.y]],n:1,end:0};LZS.push(lz);lzQueue()}
+function lzAdd(w){const a=lz.pts[lz.pts.length-1];if(Math.hypot(w.x-a[0],w.y-a[1])*cam.z<3)return;lz.pts.push([w.x,w.y]);lz.n++;if(lz.pts.length>2000)lz.pts.splice(0,500);lzQueue()}
+function lzEnd(){if(!lz)return;lz.end=Date.now();lz=null;lzp=null;clearTimeout(lzTimer);lzSend();
+  lzOff=setTimeout(()=>{if(lz)return;if(P2P.code)p2pPresence({lz:null});if(room)room.presence({lz:null}).catch(()=>{})},2500)}
+const okLz=d=>d&&typeof d==='object'&&Number.isInteger(d.id)&&Number.isInteger(d.n)&&Array.isArray(d.p)&&d.p.length>1&&d.p.length<=160&&d.p.every(x=>typeof x==='number'&&isFinite(x))?{id:d.id,n:d.n,on:!!d.on,p:d.p}:null;
+function lzDraw(){
+  const now=Date.now(), live=new Set();
+  for(const p of others()){
+    const src=p.presence&&p.presence.lz; if(!src)continue; let s=LZS.find(s=>s.k===p.peer&&s.id===src.id); live.add(p.peer);
+    if(s&&s.src===src)continue; const d=okLz(src); if(!d)continue;
+    if(!s){if(lzSeen.get(p.peer)===d.id)continue;lzSeen.set(p.peer,d.id);for(const o of LZS)if(o.k===p.peer&&!o.end)o.end=now;s={k:p.peer,id:d.id,pts:[],n:0,end:0};LZS.push(s)}
+    s.src=src; const L=d.p.length>>1; for(let i=Math.max(0,L-Math.max(0,d.n-s.n));i<L;i++)s.pts.push([d.p[2*i],d.p[2*i+1]]); s.n=d.n; if(s.pts.length>2000)s.pts.splice(0,500);
+    if(!d.on&&!s.end)s.end=now;
+  }
+  for(let i=LZS.length-1;i>=0;i--){const s=LZS[i];if(s.k!=='me'&&!s.end&&!live.has(s.k))s.end=now;if(s.end&&now-s.end>1600)LZS.splice(i,1)}
+  if(!LZS.length)return;
+  ctx.save();rawCol=true;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const s of LZS){
+    const P=s.pts; if(!P.length)continue; const al=s.end?clamp(1-(now-s.end-600)/1000,0,1):1, e=P[P.length-1];
+    ctx.beginPath();ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length-1;i++)ctx.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);ctx.lineTo(e[0],e[1]);
+    ctx.strokeStyle='#ff2d2d';ctx.globalAlpha=al*.25;ctx.lineWidth=13/cam.z;ctx.stroke();ctx.globalAlpha=al;ctx.lineWidth=4/cam.z;ctx.stroke();
+    if(!s.end){ctx.fillStyle='#ff2d2d';ctx.beginPath();ctx.arc(e[0],e[1],6/cam.z,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(e[0],e[1],2.2/cam.z,0,Math.PI*2);ctx.fill()}
+  }
+  ctx.restore();rawCol=false;
+}
 /* ---------- people, the teacher tag, following ----------
    In a class (peer-to-peer) the creator hands out the tag and the current host spreads it;
    on claude.ai it sits in db at meta/roles, which only the owner and editors may write. */
 let myUid=(()=>{try{let u=localStorage.getItem('szk-uid');if(!u){u='u'+uid();localStorage.setItem('szk-uid',u)}return u}catch(_){return'u'+uid()}})(), meId=null, canRole=false;
-const R={code:null,own:null,teach:new Set()}, seen=new Map();
+const R={code:null,own:null,prov:false,teach:new Set()}, seen=new Map();
 function ownCode(code,add){try{const L=JSON.parse(localStorage.getItem('szk-own')||'[]');if(add){L.push(code);localStorage.setItem('szk-own',JSON.stringify(L.slice(-50)))}return L.includes(code)}catch(_){return!!add}}
 const myKey=()=>P2P.code?myUid:meId, pKey=p=>p.uid||p.by||p.peer;
 const mayTag=()=>P2P.code?R.own===myUid:canRole;
 function others(){return peersList.filter(p=>!p.sameTab&&p.kind==='viewer')}
 const pName=p=>(p.by&&names[p.by])||(typeof p.presence.nm==='string'&&p.presence.nm)||(p.isMe?'Ty (inna karta)':'Gość');
 const pCol=p=>{const c=p.presence&&p.presence.who&&p.presence.who.c;return typeof c==='string'?c:'#e8590c'};
-const rolesMsg=()=>({t:'roles',own:R.own,teach:[...R.teach]});
+const rolesMsg=()=>({t:'roles',own:R.own,prov:R.prov,teach:[...R.teach]});
 function setTeacher(k,on){
   if(!k||!mayTag())return;
   if(P2P.code&&!P2P.host){if(P2P.hostConn)P2P.hostConn.send({t:'role',u:k,on});return}
@@ -2669,10 +2759,18 @@ function setTeacher(k,on){
 }
 const teacherHere=()=>others().find(p=>R.teach.has(pKey(p))&&pKey(p)!==myKey());
 const hhmm=t=>new Date(t).toTimeString().slice(0,5);
+const isHostedSoon=()=>{try{return !!(window.claude&&typeof window.claude.use==='function')}catch(_){return false}};
+function followClick(){
+  const T=teacherHere(); if(fol)setFollow(null); else if(T)setFollow(pKey(T));
+  else toast(mayTag()?'Najpierw kliknij „+ nauczyciel” przy czyimś imieniu':'Nikt jeszcze nie ma tagu nauczyciela. Nadaje go twórca klasy');
+}
 let colKey='',pplOpen=innerWidth>700;
 function updCollab(){
   const el=$('#collab');
-  if(!db&&!room&&!P2P.code){el.hidden=true;colKey='';return}
+  if(!db&&!room&&!P2P.code){
+    colKey='';el.textContent='';el.hidden=hosted||isHostedSoon(); if(el.hidden)return;
+    const b=document.createElement('button');b.className='wide';b.textContent='Utwórz klasę';b.title='Wspólna tablica: lista osób, tag nauczyciela, śledzenie ekranu, laser';b.onclick=roomModal;el.append(b);return;
+  }
   const oth=others(), me=myKey(), may=mayTag(), T=teacherHere(), now=Date.now(), rows=[];
   rows.push({k:me,nm:(P2P.code?myName+' ':'')+(P2P.code?'(Ty)':'Ty'),c:myColor,me:true,t:R.teach.has(me),o:R.own!=null&&R.own===me});
   const here=new Set([me]);
@@ -2687,7 +2785,8 @@ function updCollab(){
   el.append(mk('span','live',st));
   if(P2P.code){const b=mk('button','','Zaproś');b.onclick=roomModal;el.append(b)}
   const n=rows.filter(r=>!r.gone).length, pb=mk('button',pplOpen?'on':'','Osoby: '+n); pb.title='Pokaż lub ukryj listę osób'; pb.onclick=()=>{pplOpen=innerWidth<=700?$('#simp').classList.toggle('open',!(pplOpen&&$('#simp').classList.contains('open'))):!pplOpen;updCollab()}; el.append(pb);
-  if(T||fol){const b=mk('button','folb'+(fol?' on':''),fol?'Przestań śledzić':'Śledź nauczyciela');b.title='Twój ekran pokazuje to samo, co ekran nauczyciela, dopasowane do Twojego rozmiaru';b.onclick=()=>setFollow(fol?null:pKey(T));el.append(b)}
+  if(!T&&!fol&&R.teach.has(me)){if(oth.length)el.append(mk('span','note','Inni mogą śledzić Twój ekran.'))}
+  else if(T||fol||oth.length){const b=mk('button','folb'+(fol?' on':''),fol?'Przestań śledzić':'Śledź nauczyciela');b.title='Twój ekran pokazuje to samo, co ekran nauczyciela, dopasowane do Twojego rozmiaru';b.onclick=followClick;el.append(b)}
   if(!pplOpen)return;
   const L=mk('div','ppl');
   for(const r of rows){
@@ -2730,11 +2829,12 @@ function followTick(){
 }
 function initCollab(){
   let use=null; try{use=window.claude&&typeof window.claude.use==='function'?window.claude.use.bind(window.claude):null}catch(_){}
-  if(!use){const m=location.hash.match(/^#pokoj-([a-z0-9]{4,12})$/);if(m){joinRoom(m[1]).catch(p2pErr);
+  if(!use){updCollab();const m=location.hash.match(/^#pokoj-([a-z0-9]{4,12})$/);if(m){joinRoom(m[1]).catch(p2pErr);
     let nm='x';try{nm=localStorage.getItem('szk-name')}catch(_){}
     if(!nm){modal('<h2>Dołączasz do klasy</h2><p>Jak masz na imię? Zobaczą to wszyscy na liście osób.</p><label class="fld">Imię<input id="nmIn" maxlength="30" autocomplete="off"></label><div class="acts"><button class="pri" data-x="savename">Dołącz</button></div>');
       $('#nmIn').onkeydown=ev=>{if(ev.key==='Enter')$('#mbox [data-x=savename]').click()};$('#nmIn').focus()}}
     return}
+  hosted=true;
   use('sample').then(async s=>{if(!s)return;const l=await s.limits().catch(()=>null);if(l&&l.images)sampleNS=s},()=>{});
   $('#roomItem').hidden=true;
   use('downloads').then(d=>{downloadsNS=d},()=>{});
@@ -2763,7 +2863,7 @@ let myName=(()=>{try{return localStorage.getItem('szk-name')||''}catch(_){return
 function setName(){const i=$('#nmIn');if(!i)return;const v=i.value.trim().slice(0,30);if(v){myName=v;try{localStorage.setItem('szk-name',v)}catch(_){}}}
 function loadPeerJS(){
   if(window.Peer)return Promise.resolve();
-  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.onload=res;s.onerror=()=>rej({type:'load'});document.head.append(s)});
+  return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.integrity='sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>rej({type:'load'});document.head.append(s)});
 }
 function roomLink(){return location.href.split('#')[0]+'#pokoj-'+P2P.code}
 function p2pStatus(t){P2P.status=t;updCollab()}
@@ -2773,14 +2873,15 @@ async function joinRoom(code){
   myColor=['#e8590c','#1971c2','#2f9e44','#c2255c','#7048e8','#0c8599','#a6761d','#d6336c','#5c7cfa','#66a80f'][hc%10];
   p2pStatus('Łączenie…');
   leaveRoom(true); P2P.code=code;
-  if(R.code!==code){R.code=code;R.own=null;R.teach.clear();seen.clear()}
+  if(R.code!==code){R.code=code;R.own=null;R.prov=false;R.teach.clear();seen.clear()}
   try{history.replaceState(null,'','#pokoj-'+code)}catch(_){}
   updCollab();
   await loadPeerJS();
   if(P2P.code!==code)return;
   const hostId=PFX+code, hp=new Peer(hostId);
   P2P.peer=hp;
-  hp.on('open',()=>{P2P.host=true;P2P.me=hostId;if(!R.own&&ownCode(code)){R.own=myUid;R.teach.add(myUid)}P2P.synced=new Map(els.map((e,i)=>[e.id,JSON.stringify(e)+'|'+i]));p2pStatus('Klasa '+code)});
+  hp.on('open',()=>{P2P.host=true;P2P.me=hostId;/* nobody known as the creator (an older class, or the creator is away): the host may hand out tags until the creator comes back */
+    if((!R.own||R.prov)&&ownCode(code)){R.own=myUid;R.prov=false;R.teach.add(myUid)}else if(!R.own||R.prov){R.own=myUid;R.prov=true}P2P.synced=new Map(els.map((e,i)=>[e.id,JSON.stringify(e)+'|'+i]));p2pStatus('Klasa '+code)});
   hp.on('connection',c=>p2pConn(c,false));
   hp.on('error',err=>{
     if(err.type!=='unavailable-id'){p2pErr(err);return}
@@ -2812,7 +2913,7 @@ function p2pConn(c,toHost){
   c.on('error',()=>{});
 }
 function broadcast(d,except){for(const c of P2P.conns.values())if(c!==except&&c.open){try{c.send(d)}catch(_){}}}
-function myPr(){return{t:'pr',id:P2P.me,cur:P2P.my.cur||null,live:P2P.my.live||null,c:myColor,nm:myName,u:myUid,v:myView(),o:ownCode(P2P.code)?1:0}}
+function myPr(){return{t:'pr',id:P2P.me,cur:P2P.my.cur||null,live:P2P.my.live||null,c:myColor,nm:myName,lz:P2P.my.lz||null,u:myUid,v:myView(),o:ownCode(P2P.code)?1:0}}
 let prT=0,prTimer=0;
 function p2pPresence(patch){
   Object.assign(P2P.my,patch); if(!P2P.code||!P2P.conns.size)return;
@@ -2831,17 +2932,17 @@ function p2pData(c,d){
     const id=P2P.host?c.peer:String(d.id||c.peer); if(id===P2P.me)return;
     const cur=Array.isArray(d.cur)?[+d.cur[0],+d.cur[1]]:null;
     P2P.state.set(id,{cur,live:Array.isArray(d.live)?d.live.slice(0,20):null,c:typeof d.c==='string'?d.c.slice(0,24):'#e8590c',nm:String(d.nm||'Gość').slice(0,30),
-      u:typeof d.u==='string'&&/^[\w-]{3,60}$/.test(d.u)?d.u:null,v:okView(d.v)?d.v:null});
-    if(P2P.host&&!R.own&&d.o&&P2P.state.get(id).u){R.own=d.u;R.teach.add(d.u);broadcast(rolesMsg())}
+      u:typeof d.u==='string'&&/^[\w-]{3,60}$/.test(d.u)?d.u:null,v:okView(d.v)?d.v:null,lz:okLz(d.lz)});
+    if(P2P.host&&(!R.own||R.prov)&&d.o&&P2P.state.get(id).u){R.own=d.u;R.prov=false;R.teach.add(d.u);broadcast(rolesMsg())}
     syncPeers(); if(P2P.host)broadcast({...d,id},c); return;
   }
-  if(d.t==='roles'&&c===P2P.hostConn){R.own=typeof d.own==='string'?d.own.slice(0,60):null;R.teach=new Set(Array.isArray(d.teach)?d.teach.slice(0,200).map(x=>String(x).slice(0,60)):[]);updCollab();return}
+  if(d.t==='roles'&&c===P2P.hostConn){R.own=typeof d.own==='string'?d.own.slice(0,60):null;R.prov=!!d.prov;R.teach=new Set(Array.isArray(d.teach)?d.teach.slice(0,200).map(x=>String(x).slice(0,60)):[]);updCollab();return}
   if(d.t==='role'&&P2P.host){const s=P2P.state.get(c.peer);if(s&&s.u&&s.u===R.own&&typeof d.u==='string'){d.on?R.teach.add(d.u.slice(0,60)):R.teach.delete(d.u);broadcast(rolesMsg());updCollab()}return}
   if(d.t==='bye'&&c===P2P.hostConn){P2P.state.delete(String(d.id));syncPeers()}
 }
 function syncPeers(){
   if(room)return;
-  peersList=[{peer:'me',sameTab:true,isMe:true,kind:'viewer',by:null,presence:{}},...[...P2P.state].map(([id,s])=>({peer:id,sameTab:false,isMe:false,kind:'viewer',by:null,uid:s.u,presence:{cur:s.cur,live:s.live,who:{c:s.c},nm:s.nm,view:s.v}}))];
+  peersList=[{peer:'me',sameTab:true,isMe:true,kind:'viewer',by:null,presence:{}},...[...P2P.state].map(([id,s])=>({peer:id,sameTab:false,isMe:false,kind:'viewer',by:null,uid:s.u,presence:{cur:s.cur,live:s.live,who:{c:s.c},nm:s.nm,view:s.v,lz:s.lz}}))];
   updCollab();
 }
 function p2pUpload(){
